@@ -43,6 +43,7 @@ aside#menu button:hover{background:#1d4ed8;color:#fff}
 <input name="versi" placeholder="Versi" required><input name="tanggal" type="date" aria-label="Tanggal berlaku" required><input name="file" type="file" accept=".pdf,.doc,.docx" required><button>Unggah</button>
 <iframe id="pv" title="Pratinjau dokumen" style="width:100%;height:480px;border:1px solid #c7d6f5" hidden></iframe>
 </form>
+<h2 id="jdl">Semua SOP</h2>
 <input id="q" type="search" placeholder="Cari nomor atau judul" style="width:100%">
 <div id="list"></div>
 </section></div>
@@ -58,9 +59,10 @@ const say=t=>$("msg").textContent=t;
 function btn(t,fn){const b=document.createElement("button");b.textContent=t;b.type="button";b.onclick=()=>fn(b);return b}
 function draw(){
  $("menu").textContent="";
- ["",...KAT].forEach(k=>{const b=btn((k||"Semua SOP")+" ("+rows.filter(r=>!k||r.kategori===k).length+")",()=>{pilih=k;buka(false);draw()});if(k===pilih)b.className="on";$("menu").append(b)});
+ ["",...KAT].forEach(k=>{const b=btn((k||"Semua SOP")+" ("+rows.filter(r=>!k||r.kategori===k).length+")",()=>{pilih=k;buka(false);$("up").hidden=true;$("q").value="";say("");draw()});if(k===pilih)b.className="on";$("menu").append(b)});
  if(admin)$("menu").append(btn("+ Tambah SOP",()=>{$("up").hidden=!$("up").hidden;buka(false)}));
  $("menu").append(btn("Keluar",async()=>{await sb.auth.signOut();location.reload()}));
+ $("jdl").textContent=pilih||"Semua SOP";
  const q=$("q").value.toLowerCase(),list=$("list");list.textContent="";
  const hasil=rows.filter(r=>(!pilih||r.kategori===pilih)&&(r.nomor+" "+r.judul).toLowerCase().includes(q));
  if(!pilih&&!q){list.textContent="Ketik nomor atau judul SOP untuk mencari.";return}
@@ -103,5 +105,7 @@ async function mulai(){
 $("login").onsubmit=async e=>{e.preventDefault();const{error}=await sb.auth.signInWithPassword({email:$("email").value,password:$("pw").value});
  if(error)return say("Email atau password salah.");mulai()};
 $("burger").onclick=()=>buka($("menu").hidden);
-$("q").oninput=draw;mulai();
+$("q").oninput=draw;
+document.addEventListener("click",e=>{if(!$("menu").contains(e.target)&&!$("burger").contains(e.target))buka(false)},true);
+document.addEventListener("keydown",e=>{if(e.key==="Escape")buka(false)});mulai();
 </script></body></html>
