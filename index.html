@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex">
+<title>Pustaka SOP Internal Audit - PT GEL</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font:15px/1.5 system-ui,sans-serif;background:#eef4ff;color:#0f1f3d}
+header{display:flex;gap:12px;align-items:center;background:#1d4ed8;color:#fff;padding:12px 20px}
+header img{height:40px;background:#fff;border-radius:6px;padding:3px}
+header b{flex:1}
+input,select,button{font:inherit;padding:9px 12px;border:1px solid #c7d6f5;border-radius:6px;max-width:100%}
+button{background:#1d4ed8;color:#fff;cursor:pointer}
+header button{border-color:#fff}
+#login{max-width:340px;margin:48px auto;background:#fff;padding:24px;border-radius:10px;display:grid;gap:10px}
+#app{display:flex;flex-wrap:wrap;gap:20px;padding:20px}
+aside{flex:1 1 190px;max-width:240px;display:grid;gap:6px;align-content:start}
+aside button{text-align:left;background:#fff;color:#0f1f3d}
+aside button.on{background:#1d4ed8;color:#fff}
+section{flex:999 1 320px;min-width:0}
+.item{background:#fff;border-left:6px solid #1d4ed8;padding:12px 16px;margin:8px 0}
+#up{background:#fff;padding:16px;border-radius:10px;margin-bottom:16px;display:flex;flex-wrap:wrap;gap:8px}
+[hidden]{display:none!important}
+</style></head><body>
+<header><img src="https://gelgroup.co.id/images/logo-gel.png" alt="Logo GEL" onerror="this.hidden=true"><b>Pustaka SOP Internal Audit<br>PT Global Energi Lestari</b><button id="out" hidden>Keluar</button></header>
+<form id="login"><input id="email" type="email" placeholder="Email" required><input id="pw" type="password" placeholder="Password" required><button>Masuk</button></form>
+<p id="msg" role="status" style="text-align:center"></p>
+<div id="app" hidden>
+<aside id="menu"></aside>
+<section>
+<form id="up" hidden>
+<input name="nomor" placeholder="Nomor SOP" required><input name="judul" placeholder="Judul" required><select name="kategori"></select>
+<input name="versi" placeholder="Versi" required><input name="tanggal" type="date" aria-label="Tanggal berlaku" required><input name="file" type="file" accept=".pdf,.doc,.docx" required><button>Unggah</button>
+</form>
+<input id="q" type="search" placeholder="Cari nomor atau judul" style="width:100%">
+<div id="list"></div>
+</section></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+const sb=supabase.createClient("https://xcgxlylszexjmqnumula.supabase.co","sb_publishable_mQkK3tuK7lAJOrEsvet7tw_AcIfq2NA");
+const $=i=>document.getElementById(i),el=$("up").elements;
+const KAT=["Perencanaan Audit","Pelaksanaan Audit","Pelaporan","Tindak Lanjut","Administrasi"];
+KAT.forEach(k=>el.kategori.add(new Option(k)));
+let rows=[],pilih="",admin=false;
+const say=t=>$("msg").textContent=t;
+function btn(t,fn){const b=document.createElement("button");b.textContent=t;b.type="button";b.onclick=()=>fn(b);return b}
+function draw(){
+ $("menu").textContent="";
+ ["",...KAT].forEach(k=>{const b=btn((k||"Semua SOP")+" ("+rows.filter(r=>!k||r.kategori===k).length+")",()=>{pilih=k;draw()});if(k===pilih)b.className="on";$("menu").append(b)});
+ const q=$("q").value.toLowerCase(),list=$("list");list.textContent="";
+ const hasil=rows.filter(r=>(!pilih||r.kategori===pilih)&&(r.nomor+" "+r.judul).toLowerCase().includes(q));
+ if(!hasil.length)list.textContent="Belum ada SOP yang tampil.";
+ hasil.forEach(r=>{
+  const d=document.createElement("div"),h=document.createElement("b"),p=document.createElement("p");d.className="item";
+  h.textContent=r.nomor+"  "+r.judul;p.textContent=`${r.kategori}, versi ${r.versi}, berlaku ${r.tanggal}`;
+  d.append(h,p);
+  if(/\.pdf$/i.test(r.path))d.append(btn("Lihat",()=>lihat(r))," ");
+  d.append(btn("Unduh",()=>unduh(r)));
+  if(admin)d.append(" ",btn("Hapus",b=>hapus(r,b)));
+  list.append(d)});
+}
+async function muat(){const{data,error}=await sb.from("sop").select("*").order("nomor");if(error)return say("Gagal memuat: "+error.message);rows=data;draw()}
+async function lihat(r){const w=window.open("","_blank");if(!w)return say("Izinkan pop-up untuk melihat dokumen.");w.opener=null;
+ const{data,error}=await sb.storage.from("sop").createSignedUrl(r.path,60);if(error){w.close();return say("Gagal membuka: "+error.message)}
+ w.location=data.signedUrl}
+async function unduh(r){const{data,error}=await sb.storage.from("sop").download(r.path);if(error)return say("Gagal mengunduh: "+error.message);
+ const a=document.createElement("a");a.href=URL.createObjectURL(data);a.download=r.nama_file;a.click()}
+async function hapus(r,b){if(b.textContent==="Hapus"){b.textContent="Yakin hapus?";return}
+ const{error}=await sb.from("sop").delete().eq("id",r.id);if(error)return say("Gagal menghapus: "+error.message);
+ await sb.storage.from("sop").remove([r.path]);muat()}
+$("up").onsubmit=async e=>{e.preventDefault();
+ const file=el.file.files[0],path=crypto.randomUUID()+"."+file.name.split(".").pop().toLowerCase();say("Mengunggah…");
+ let{error}=await sb.storage.from("sop").upload(path,file);if(error)return say("Gagal mengunggah: "+error.message);
+ const data={path,nama_file:file.name};["nomor","judul","kategori","versi","tanggal"].forEach(n=>data[n]=el[n].value);
+ ({error}=await sb.from("sop").insert(data));
+ if(error){await sb.storage.from("sop").remove([path]);return say("Gagal menyimpan: "+error.message)}
+ $("up").reset();say("SOP tersimpan.");muat()};
+async function mulai(){
+ const{data:{session}}=await sb.auth.getSession();if(!session)return;
+ const{data,error}=await sb.rpc("peran");
+ if(error||!data){await sb.auth.signOut();return say("Akun ini belum diberi akses.")}
+ admin=data==="admin";$("login").hidden=true;$("app").hidden=$("out").hidden=false;$("up").hidden=!admin;say("");muat()}
+$("login").onsubmit=async e=>{e.preventDefault();const{error}=await sb.auth.signInWithPassword({email:$("email").value,password:$("pw").value});
+ if(error)return say("Email atau password salah.");mulai()};
+$("out").onclick=async()=>{await sb.auth.signOut();location.reload()};
+$("q").oninput=draw;mulai();
+</script></body></html>
