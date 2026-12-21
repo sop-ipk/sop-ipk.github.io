@@ -40,7 +40,7 @@ aside#menu button:hover{background:#1d4ed8;color:#fff}
 <section>
 <form id="up" hidden>
 <input name="nomor" placeholder="Nomor SOP" required><input name="judul" placeholder="Judul" required><select name="kategori"></select>
-<input name="versi" placeholder="Versi" required><input name="tanggal" type="date" aria-label="Tanggal berlaku" required><input name="file" type="file" accept=".pdf,.doc,.docx" required><button>Unggah</button>
+<input name="versi" placeholder="Versi" required><input name="tanggal" type="date" aria-label="Tanggal berlaku" required><input name="file" type="file" accept=".pdf,.doc,.docx" required><button type="button" id="cek">Pratinjau</button><button>Unggah</button>
 </form>
 <input id="q" type="search" placeholder="Cari nomor atau judul" style="width:100%">
 <div id="list"></div>
@@ -81,6 +81,10 @@ async function unduh(r){const{data,error}=await sb.storage.from("sop").download(
 async function hapus(r,b){if(b.textContent==="Hapus"){b.textContent="Yakin hapus?";return}
  const{error}=await sb.from("sop").delete().eq("id",r.id);if(error)return say("Gagal menghapus: "+error.message);
  await sb.storage.from("sop").remove([r.path]);muat()}
+$("cek").onclick=()=>{const f=el.file.files[0];
+ if(!f)return say("Pilih file dulu.");
+ if(!/\.pdf$/i.test(f.name))return say("Pratinjau hanya untuk PDF. Cek file Word di komputer Anda.");
+ const u=URL.createObjectURL(new Blob([f],{type:"application/pdf"}));window.open(u,"_blank");setTimeout(()=>URL.revokeObjectURL(u),60000);say("")};
 $("up").onsubmit=async e=>{e.preventDefault();
  const file=el.file.files[0],path=crypto.randomUUID()+"."+file.name.split(".").pop().toLowerCase();say("Mengunggah…");
  let{error}=await sb.storage.from("sop").upload(path,file);if(error)return say("Gagal mengunggah: "+error.message);
