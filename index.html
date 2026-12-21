@@ -63,6 +63,7 @@ function draw(){
  $("menu").append(btn("Keluar",async()=>{await sb.auth.signOut();location.reload()}));
  const q=$("q").value.toLowerCase(),list=$("list");list.textContent="";
  const hasil=rows.filter(r=>(!pilih||r.kategori===pilih)&&(r.nomor+" "+r.judul).toLowerCase().includes(q));
+ if(!pilih&&!q){list.textContent="Ketik nomor atau judul SOP untuk mencari.";return}
  if(!hasil.length)list.textContent="Belum ada SOP yang tampil.";
  hasil.forEach(r=>{
   const d=document.createElement("div"),h=document.createElement("b"),p=document.createElement("p");d.className="item";
